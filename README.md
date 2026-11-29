@@ -16,3 +16,30 @@ Etapa 04: Implentação de Gerencimento de memória, análise e ocupação de pr
 
 As principais melhorias introduzem um gerenciamento de memória híbrida e uma interface interativa reformulada. O simulador agora divide a RAM entre uma área reservada fixa de 4 MB (com alocação contígua para processos críticos, diagnóstico de fragmentação externa e compactação) e uma memória virtual paginada de 4 KB para processos comuns, contemplando análise de fragmentação interna, tradução de endereços, page faults, swap e substituição de páginas (LRU, Segunda Chance e FIFO). Além do controle de processos e relatórios de ocupação. 
 Já a interface foi reorganizada em menus numerados com navegação instantânea sem Enter onde o usuário navega digitando números, preenchimento guiado passo a passo e saída sob demanda, exibindo detalhes extras apenas quando solicitado ou por meio do comando status.
+
+Etapa 05: Implementação de Gerenciamento de Processos e Concorrência (28/11)
+
+Quinta e última Etapa do simulador, com todas as novas funcionalidades entregues. O sistema agora possui:
+
+Módulo de Gerenciamento de Processos e Concorrência
+1. Autenticação: Login e logout com senhas protegidas por salt aleatório, hash SHA-256 e comparação segura (hmac).
+2. Gestão de usuários e grupos: Criação de contas (useradd) sem sobrescrita e cadastro oficial de grupos (groupadd), com listagem de membros e privilégios.
+3. Modos de execução: Controle entre MODO_KERNEL (root e integrantes do grupo admin) e MODO_USUARIO.
+4. Controle de acesso (ACL): Verificação de permissões POSIX (rwx) em arquivos/diretórios e alteração via chmod validado.
+5. Varredura antivírus por hash SHA-256 para detectar alterações indevidas e simulação de ataque direto no disco (hack_disk)
+
+Segurança, usuários e Criação de grupos oficiais
+
+No arquivo simulador_so_etapa04_atualizada, foram corrigidas várias funcionalidades que estavam apresentando bugs, e novas foram implementadas.
+
+1. Cadastro oficial de grupos: Só é possível cadastrar usuários em grupos previamente registrados. (ex: devs, admins);
+2. Dentro da seção de Segurança e Usuários agora é possível riar novos grupos oficiais e também listar todos os usuários e grupos (inclui contagem de membros e nível de privilégio);
+3. Privilégios do grupo admin: Qualquer usuário criado no grupo admin entra em MODO_KERNEL ao autenticar (via is_admin()), com os mesmos poderes administrativos do root.
+4. Proteção contra sobrescrita e comparação segura: create_user() impede substituir contas já existentes (protegendo root e carlos).
+
+Bugs e funcionalidades corrigidas (Disco, Arquivos e Gerenciamento de Memória)
+
+1. Agora o sistema possui alocação real de blocos no disco (através do Disk.allocate_blocks()) marca os blocos reservados como [ALOCADO] e os inodes como [INODE], impedindo que novos arquivos sobrescrevam /sistema/config.sys e disparem falsos alertas no antivírus;
+2. Suporte a arquivos multi-bloco: O conteúdo é fatiado em blocos de até 4096 bytes UTF-8 sem quebrar caracteres, mantendo o hash de integridade consistente na leitura, criptografia e varredura;
+3. Validação estrita de chmod e ACL: chmod só aceita o formato POSIX válido (rwx/- em cada posição), e check_permission() valida o caractere exato da ação;
+4. Controle de acesso unificado: Leitura, criptografia, chmod e operações de memória exigem login; processos critical, compactação da RAM, troca de política de paginação e gerenciamento de processos de terceiros ficam restritos ao root ou ao MODO_KERNEL.
